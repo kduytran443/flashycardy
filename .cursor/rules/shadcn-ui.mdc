@@ -1,0 +1,67 @@
+---
+alwaysApply: true
+description: Guidelines for using shadcn UI components in this project
+---
+
+# shadcn UI Component Guidelines
+
+This project uses **shadcn UI** for all UI elements and components.
+
+## Project Configuration
+
+The project has shadcn UI initialized with the following configuration in [components.json](mdc:components.json):
+- Style: new-york
+- Framework: React Server Components (RSC)
+- TypeScript: Enabled
+- Base Color: neutral
+- Icon Library: lucide
+
+## Installation Check
+
+shadcn UI is already initialized in this project. The [components.json](mdc:components.json) file confirms the setup.
+
+## Adding New Components
+
+When you need to use a shadcn UI component that is not yet installed:
+
+1. **Check if the component exists** in the `@/components/ui` directory
+2. **If not installed**, use the following command to add it:
+
+```bash
+npx shadcn@latest add [component-name]
+```
+
+### Example Commands
+
+```bash
+# Install button component
+npx shadcn@latest add button
+
+# Install card component
+npx shadcn@latest add card
+
+# Install form components
+npx shadcn@latest add input
+npx shadcn@latest add label
+npx shadcn@latest add form
+
+# Install multiple components at once
+npx shadcn@latest add button card input
+```
+
+## Component Usage
+
+Always import shadcn UI components from the `@/components/ui` alias:
+
+```typescript
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+```
+
+## Important Notes
+
+- **Always use shadcn UI components** for UI elements (buttons, inputs, cards, dialogs, etc.)
+- **Do not create custom UI components** from scratch if a shadcn equivalent exists
+- **Check the shadcn UI documentation** at https://ui.shadcn.com for available components
+- Components are installed locally and can be customized as needed
+- All components follow the New York style variant

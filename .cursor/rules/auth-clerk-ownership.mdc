@@ -1,0 +1,42 @@
+---
+description: Authentication and authorization rules when using Clerk; ensure users can only access their own data.
+alwaysApply: true
+---
+
+# Authentication & Authorization with Clerk
+
+All authentication in this project is handled by **Clerk**. These rules ensure that users can only access **their own data** and are never allowed to access data they do not own.
+
+- **Use Clerk for auth context**
+  - Always use Clerk server helpers (e.g. `auth`, `currentUser`) to obtain the authenticated user's identity.
+  - Never roll your own session, token parsing, or user lookup outside of Clerk.
+
+- **Always scope database queries by owner**
+  - For any user-owned table (see `[schema.ts](mdc:src/db/schema.ts)`), every query **must** be constrained by the authenticated user's identifier (e.g. `userId`, `ownerId`, or equivalent).
+  - When fetching collections, always include a `WHERE` clause tying records to `userId` from Clerk.
+  - When fetching a single record by ID, always check both the record ID **and** the owner field in the same query.
+
+- **Never trust client-supplied ownership**
+  - Do **not** trust `userId`, `ownerId`, or `orgId` values sent from the client.
+  - Derive all ownership information from Clerk's auth context on the server and ignore any conflicting values from the request body, query string, or headers.
+
+- **Enforce authorization at the data layer**
+  - For server actions, API routes, and database helpers, fail fast if there is no authenticated user.
+  - If a requested resource is not owned by the current user, return a "not found" or "forbidden" response and do **not** leak existence of unauthorized records.
+
+- **Example pattern (TypeScript)**
+
+```ts
+import { auth } from "@clerk/nextjs";
+import { db } from "@/db";
+import { cards } from "@/db/schema";
+import { eq } from "drizzle-orm";
+
+export async function getUserCards() {
+  const { userId } = auth();
+  if (!userId) throw new Error("Unauthorized");
+
+  return db.select().from(cards).where(eq(cards.userId, userId));
+}
+```
+

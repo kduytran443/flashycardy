@@ -1,0 +1,52 @@
+---
+description: Data access, server components/actions usage, and Zod-based validation rules.
+alwaysApply: true
+---
+
+# Data Access & Validation Standards
+
+These rules define how data is fetched, mutated, and validated in this project.
+
+- **Data retrieval via server components**
+  - All database reads must be performed in **server components** or in server-only utilities called from server components.
+  - Do not query the database directly from client components or client-side hooks.
+  - When in doubt, prefer a server component boundary for fetching and passing typed, serializable data down to client components as props.
+
+- **Writes via server actions only**
+  - All **creates, updates, and deletes** must go through **Next.js server actions** (with `"use server"`), not through client-side database calls.
+  - Client components may only trigger mutations by calling server actions; they must not import the database client or ORM directly.
+  - Route handlers or APIs should delegate to the same underlying server-side logic used by server actions when possible to keep authorization and validation consistent.
+
+- **Zod for all validation**
+  - All input validation must be implemented using **Zod** schemas.
+  - Define Zod schemas close to the domain logic (e.g., per feature or per model) and reuse them for both server components and server actions where applicable.
+  - Validation errors should be handled gracefully and should never be ignored or swallowed silently.
+
+- **Validate all server action inputs with Zod**
+  - Every server action must validate its inputs with Zod **before** performing any database operations or side effects.
+  - Derive a **TypeScript type** from the Zod schema using `z.infer<typeof schema>` and use that as the input type for the server action.
+  - Do **not** type server action parameters as `FormData`; instead, parse `FormData` (if used) into a typed object, then validate that object against the Zod schema.
+
+- **Example pattern (server action with Zod)**
+
+```ts
+"use server";
+
+import { z } from "zod";
+import { db } from "@/db";
+import { cards } from "@/db/schema";
+
+const createCardSchema = z.object({
+  front: z.string().min(1),
+  back: z.string().min(1),
+});
+
+export type CreateCardInput = z.infer<typeof createCardSchema>;
+
+export async function createCard(input: CreateCardInput) {
+  const payload = createCardSchema.parse(input);
+
+  await db.insert(cards).values(payload);
+}
+```
+
